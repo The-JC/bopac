@@ -1,0 +1,12 @@
+# base `bo:` block for arm 'mi_feasible' -- not meant to be run directly (see scripts/synthetic_study.py's ARMS dict, the source of truth this mirrors).
+trials: 500
+survey: 4d
+cache: false
+viz:
+  enabled: false
+bo:
+  acqf: logei
+  strategy: dropout
+  dropout:
+    fill: best
+    select: mi_feasible

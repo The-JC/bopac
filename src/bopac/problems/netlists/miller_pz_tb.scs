@@ -1,0 +1,128 @@
+// Miller-compensated two-stage OTA -- open-loop pole/zero testbench.
+// Aux netlist for problems/miller.py -- the
+// closed-loop stability deck is miller_cl_tb.scs.
+//
+// Same subckt / device sizing / design variables as miller_cl_tb.scs, but
+// the feedback loop is never closed: INn is tied straight to the Vcm bias
+// node (DC only, no AC) instead of being fed back from the amplifier's own
+// output. That's not an approximation -- in the real closed-loop deck,
+// unity DC feedback with high loop gain settles INn to exactly Vcm anyway,
+// so this reproduces the same DC operating point while leaving the small-
+// signal path open. INp gets the same AC-stimulus vsource as the main
+// deck; the amplifier's real output (subckt port `OUT`) is a free node
+// `vout_ol` here, carrying the same 1pF load the closed-loop deck's output
+// sees (`C0` -- see miller.py's docstring, "a fixed spec in the netlist").
+//
+// `pz1 pz iprobe=V4 oprobe=Vop portv=1` -- `iprobe`/`oprobe` name existing
+// voltage-source instances that mark the pz analysis's input/output ports
+// (Spectre's own probe-insertion technique, the pz counterpart of `stb`'s
+// `probe=`); `Vop` is a 0V series source at `vout_ol` purely so pz has a
+// named port to reference there -- it doesn't load or disturb the node
+// (verified: `in=`/`out=`/bare `probe=` are NOT valid pz parameters in this
+// Spectre version -- `spectre -h pz` is the source of truth, not guessing).
+//
+// bopac.problems.miller reads this analysis's poles/zeros
+// (`pz1_Pole_N:pole`, `pz1_Zero_N:zero`, merged in under an `aux_` prefix)
+// to compute `pz_gap_pct`: the second (non-dominant) pole is poles sorted
+// by |.|, index 1; the Rz-Cc compensation zero is the smallest-|.| zero
+// (empirically confirmed by sweeping rz: this specific zero crosses from
+// RHP to LHP right where the classic 1/(Cc*(1/gm2-Rz)) formula predicts,
+// while every other zero in the list barely moves with rz at all).
+//
+// This deck also carries the CMRR measurement: instance `I1` is the same
+// subckt as `I0`, but with BOTH `INn`/`INp` tied to `net2` (V4's shared
+// AC=1 stimulus) instead of I0's single-ended drive (INp only, INn fixed
+// at Vcm). A plain `ac` sweep with only V4 as an AC source gives I0's
+// `vout_ol` and I1's `vout_cm` response to that *same* stimulus in one
+// pass -- Adm (I0, effectively differential -- v+ - v- = the AC signal
+// either way for a matched pair) and Acm (I1, common-mode) straight off
+// one shared-source small-signal analysis, rather than pairing this deck's
+// open-loop gain against the closed-loop `stb` deck's loop gain (a
+// different analysis type entirely, and not comparable in a strict sense).
+// `bopac.problems._ota_common.cmrr_metrics` reads `aux_ac_freq` /
+// `aux_ac_vout_ol` / `aux_ac_vout_cm` and takes 20*log10(|Adm|/|Acm|) at
+// the sweep's first (lowest) frequency as `cmrr_db`.
+//
+// PSRR: instance `I2` is the same subckt again, both inputs tied to the
+// quiet `Vcm` node (no AC there) while its *own* supply rail `VDD_psrr`
+// carries V4-style AC=1 ripple instead (`V1_psrr`) -- Add (I2, supply gain)
+// comes off the same shared `ac` sweep as Adm/Acm, no new analysis needed.
+// `psrr_metrics` takes 20*log10(|Adm|/|Add|) the same way `cmrr_metrics`
+// takes 20*log10(|Adm|/|Acm|). This is PSRR+ (VDD only, not VSS), open-loop,
+// and it measures small: `Add` comes back close to 0 dB (near-unity gain
+// from supply to output) almost independent of sizing -- verified this
+// isn't a wiring bug (swept `w_s2` 2->40um, `Add` stayed pinned near 1.0
+// while `Adm` swung 17.9->0.6, so `psrr_db` itself moved a real 25dB->-4dB)
+// -- it's the textbook result for an uncascoded two-stage Miller OTA: every
+// PMOS in the subckt sources from the same `VDD` port, so first-order
+// analysis (P0 diode-connected, P1 mirroring, P2's gate riding the mirror's
+// output) shows the whole forward path tracking supply ripple with the
+// mirror's own Vgs approximately constant, only channel-length-modulation
+// (a second-order term) working against it -- there is no cascode or
+// supply-independent bias here to reject it. Real behavior, not something
+// to "fix" by re-wiring the test.
+//
+// Noise: `noise1 (vout_ol 0) noise ...` is Spectre's own noise analysis,
+// evaluated at the same open-loop output node the `ac` sweep uses (not the
+// closed-loop deck's output -- this whole aux deck is open-loop by design,
+// see the top of this file; output-referred noise here is a proxy, not the
+// closed-loop number a datasheet would quote). No `oprobe`/`iprobe` --
+// total *output* noise density is all that's wanted, not input-referred
+// noise or gain, so a plain node-pair output keeps the setup minimal.
+// `noise_metrics` reads `aux_noise1_freq`/`aux_noise1_out` (reusing
+// `measure.ac_response`'s freq+magnitude shape -- noise density isn't
+// complex, but `abs()` on an already-real, already-positive value is a
+// no-op) and reports the value nearest 1kHz, the conventional op-amp
+// output-noise reference point (and the paper spec this was prompted by
+// quotes noise "@1kHz" too).
+//
+// The `ac` sweep widened to `stop=10k dec=5` so both `psrr_db` (still
+// `mag[0]`, the lowest/~1Hz point -- unchanged from before this addition,
+// verified bit-identical) and the noise readout have real data reaching
+// 1kHz; `start=1` was deliberately left alone so `cmrr_db`'s own `mag[0]`
+// stays pinned to the same ~1Hz point campaigns already in flight are using
+// -- widening `start` too would make `cmrr_db` silently non-comparable
+// across before/after this change.
+//
+// I2 gets its own bias (`I3_psrr`/`net4_psrr`) and output load (`C0_psrr`),
+// same reasoning as I1's isolation -- verified empirically (`pz_gap_pct`
+// and `cmrr_db` both bit-identical, to 10 significant figures, before/after
+// adding I2/`V1_psrr`/the noise analysis) that none of this perturbs I0/I1.
+//
+// I1 gets its own bias (`I3_cm`/`net4_cm`) and output load (`C0_cm`)
+// rather than sharing I0's -- verified empirically (identical `pz_gap_pct`
+// before/after adding I1, to 10 significant figures) that I1 doesn't load
+// or otherwise perturb I0/V4/the pz analysis: MOSFET gates draw ~0 current
+// in this compact model, and V4 is an ideal (zero-impedance) source, so
+// the extra gate load on net2 is invisible to everything else in the deck.
+simulator lang=spectre
+global 0
+include "$SPECTRE_MODEL_PATH/$BOPAC_MODEL_LIB" section=$BOPAC_MODEL_SECTION
+parameters vcm=0.45 n_in=8 n_mir=6 n_tail=4 n_s2=6 n_l2=3 l_in=0.115 l_mir=0.022 l_tail=0.558 l_s2=0.040 w_in=1 w_mir=1 w_tail=1 w_s2=1 w_l2=1 cc=0.07 rz=20 ibias=35 stb_stop=100e9
+
+include "$BOPAC_NETLIST_DIR/miller_ota.scs"
+
+V3 (Vcm 0) vsource dc=vcm type=dc
+V1 (VDD 0) vsource dc=800.0m type=dc
+V0 (VSS 0) vsource dc=0 type=dc
+V4 (net2 Vcm) vsource mag=1 type=sine
+Vop (vout_probe vout_ol) vsource dc=0 type=dc
+C0 (vout_ol VSS) capacitor c=1p
+I3 (VSS net4) isource dc=ibias*1e-6 type=dc
+I0 (Vcm net2 vout_ol VDD VSS net4) miller
+I3_cm (VSS net4_cm) isource dc=ibias*1e-6 type=dc
+C0_cm (vout_cm VSS) capacitor c=1p
+I1 (net2 net2 vout_cm VDD VSS net4_cm) miller
+V1_psrr (VDD_psrr 0) vsource dc=800.0m mag=1 type=sine
+I3_psrr (VSS net4_psrr) isource dc=ibias*1e-6 type=dc
+C0_psrr (vout_psrr VSS) capacitor c=1p
+I2 (Vcm Vcm vout_psrr VDD_psrr VSS net4_psrr) miller
+simulatorOptions options psfversion="1.4.0" reltol=1e-3 vabstol=1e-6 \
+    iabstol=1e-12 temp=27 tnom=27 scalem=1.0 scale=1.0 gmin=1e-12 rforce=1 \
+    maxnotes=5 \
+    maxwarns=5 digits=5 cols=80 pivrel=1e-3 checklimitdest=psf vdsatmod=gds
+pz1 pz iprobe=V4 oprobe=Vop portv=1 fmax=1e12 annotate=status
+ac ac start=1 stop=10k dec=5 annotate=status
+noise1 (vout_ol 0) noise start=1 stop=10k dec=5 annotate=status
+dcOpInfo info what=oppoint where=rawfile
+saveOptions options save=allpub currents=selected

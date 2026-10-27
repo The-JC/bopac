@@ -1,0 +1,2 @@
+extends: _base_plain
+problem: ackley4_d25

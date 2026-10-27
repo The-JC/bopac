@@ -1,0 +1,9 @@
+# A complete campaign on a synthetic problem: no simulator, runs in about two minutes.
+# Self-contained on purpose (no `extends: default`, which carries Spectre settings).
+problem: miller_analytic    # closed-form stand-in for a two-stage op-amp, 12 parameters
+trials: 20                  # BO trials after the survey
+survey: 2d                  # 2 x 12 = 24 Sobol points are simulated first
+threads: 2                  # cap BoTorch's thread pool (unset = every core of the machine)
+bo:
+  acqf: logei               # plain constrained logEI, the right choice for a deterministic simulator
+viz: false                  # no acquisition-surface snapshots for this tiny run

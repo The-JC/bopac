@@ -1,0 +1,20 @@
+problem: miller
+trials: 150
+# See configs/ota5t.yaml for the annotated version of every block below.
+bo:
+  acqf: logei
+  strategy: dropout   # bopac.optim.dropout -- see docs/configs.md "strategy: dropout"
+  dropout:
+    fill: best         # d omitted -> min(10, round(0.35 * D)) = 4 for D=12
+    select: random     # recommended setting: beat plain BO on miller (raw + gm/ID) and ldo_nobg;
+                       # the paper's MI ranking (select: mi) did not (docs/agents/dropout-bo-plan.md)
+viz:
+  record_every: 5
+  contour: [w_s2, cc]
+threads: 8
+survey: 120
+spectre_workers: 8
+# spectre_model_path: /path/to/pdk/spectre/models   # default: tech/<technology>/tech.yaml
+spectre_debug: false
+# The stb trace name is still a guess -- keep the first runs' dirs to check:
+# spectre_work_dir: runs/miller

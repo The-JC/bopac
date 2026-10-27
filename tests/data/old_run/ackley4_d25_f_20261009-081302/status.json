@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "state": "finished",
+  "run_name": "ackley4_d25_f_20261009-081302",
+  "problem": "ackley4_d25",
+  "objective": "-1 * f",
+  "outcome_constraints": [
+    "c <= 1.5"
+  ],
+  "parameters": [
+    {
+      "name": "x00",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x01",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x02",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x03",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x04",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x05",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x06",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x07",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x08",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x09",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x10",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x11",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x12",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x13",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x14",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x15",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x16",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x17",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x18",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x19",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x20",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x21",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x22",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x23",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    },
+    {
+      "name": "x24",
+      "bounds": [
+        0.0,
+        1.0
+      ],
+      "scaling": null
+    }
+  ],
+  "pid": 3162313,
+  "host": "host.example",
+  "started_at": "2026-10-09T06:13:02.838916+00:00",
+  "trials_planned": 300,
+  "survey_n": 100,
+  "batch_id": "syn-ackley4_d25-plain_loc",
+  "finished_at": "2026-10-09T06:47:09.147390+00:00",
+  "counts": {
+    "completed": 300,
+    "abandoned": 0
+  },
+  "timing_seconds": {
+    "loop": 2044.2673336565495,
+    "sim": 0.02674298733472824,
+    "bo": 1979.1905829682946
+  }
+}

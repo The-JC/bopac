@@ -1,0 +1,19 @@
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "bopac_psf"
+version = "0.1.0"
+description = "Rust-backed Spectre PSF ASCII parser for bopac -- bounded-memory port of virtuoso_bridge.spectre.parsers, opt-in via SpectreProblem(spectre_fast_psf_parser=True)"
+requires-python = ">=3.11,<3.13"
+readme = "README.md"
+license = { text = "MIT AND LGPL-3.0-or-later" }
+
+[tool.maturin]
+# Build with the `python` Cargo feature so the pyo3 module glue
+# (src/pymod.rs) is actually compiled in -- kept off by default in
+# Cargo.toml so `cargo test` doesn't need libpython. See Cargo.toml's
+# [features] comment.
+features = ["python"]
+module-name = "bopac_psf"

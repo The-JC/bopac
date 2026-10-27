@@ -1,0 +1,58 @@
+site_name: BOpAC
+site_url: https://the-jc.github.io/bopac/
+site_description: Bayesian optimization of analog circuits
+repo_url: https://github.com/The-JC/bopac
+repo_name: The-JC/bopac
+edit_uri: edit/main/docs/
+docs_dir: docs
+# `mkdocs build --strict` fails on these (MkDocs reports a bad #anchor and a page missing from the
+# nav only as INFO by default, so a renamed heading used to break links without any error)
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn
+theme:
+  name: material
+  logo: images/boac_logo.svg
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light mode}
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/weather-night, name: Dark mode}
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Overview: index.md
+  - Examples:
+      - Overview: examples/index.md
+      - A first campaign: examples/first-campaign.md
+      - Read the results: examples/read-results.md
+      - Compare two strategies: examples/compare-strategies.md
+      - Export a LaTeX figure: examples/latex-figure.md
+      - Queue a synthetic job: examples/queue-synthetic.md
+  - Guides:
+      - Which strategy when: strategies.md
+      - Dashboard (board): board.md
+      - LaTeX figures (pgfplots): export-tex.md
+      - Config reference: configs.md
+      - Campaign queue: queue.md
+      - Settings file and environment: environment.md
+      - Problem catalog: problems.md
+      - gm/ID lookup tables: gmid.md
+      - Naming conventions: naming.md
+  - Help:
+      - Troubleshooting: troubleshooting.md
+      - Glossary: glossary.md

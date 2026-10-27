@@ -1,0 +1,32 @@
+// Miller-compensated two-stage OTA -- the bare subcircuit, shared between
+// `miller_cl_tb.scs` (closed-loop) and `miller_pz_tb.scs` (open-loop aux
+// deck) so the two decks can't drift apart. The decks pull it in from their
+// own directory and `render_netlist` (spectre.py) inlines it into the text it
+// writes for Spectre (which lands in a fresh temp work directory per trial),
+// expanding the technology placeholders (`$BOPAC_NMOS`, `$BOPAC_PMOS`,
+// `$BOPAC_MOS_PARAMS`, see bopac/tech.py) on the way.
+//
+// Stage 1 is a 5T OTA (NMOS pair N1/N2, PMOS mirror P0/P1, NMOS tail N0);
+// stage 2 is a PMOS common-source (P2) with an NMOS current-source load
+// (N4). N0 and N4 both mirror the external `ibias` current from the
+// diode-connected reference N3. RC Miller compensation (Cc + nulling
+// resistor Rz) runs from OUT back to the stage-1 output `o1`.
+//
+// BO units: w_* in um, l_* in um, cc in pF, rz in kOhm, ibias in uA; the
+// instances / parameters do the rescale (`w=w_in*1e-6`, `c=cc*1e-12`,
+// `r=rz*1e3`, `dc=ibias*1e-6`). `w_*` are per-finger widths, `n_*` finger
+// counts (bopac.sizing.split_fingers).
+
+subckt miller INn INp OUT VDD VSS ibias
+    N4 (OUT ibias VSS VSS) $BOPAC_NMOS w=(w_l2*1e-6)*n_l2 l=l_tail*1e-6 nf=n_l2 $BOPAC_MOS_PARAMS
+    N2 (o1 INp net19 VSS) $BOPAC_NMOS w=(w_in*1e-6)*n_in l=l_in*1e-6 nf=n_in $BOPAC_MOS_PARAMS
+    N1 (net18 INn net19 VSS) $BOPAC_NMOS w=(w_in*1e-6)*n_in l=l_in*1e-6 nf=n_in $BOPAC_MOS_PARAMS
+    N3 (ibias ibias VSS VSS) $BOPAC_NMOS w=(w_tail*1e-6)*n_tail l=l_tail*1e-6 nf=n_tail $BOPAC_MOS_PARAMS
+    N0 (net19 ibias VSS VSS) $BOPAC_NMOS w=(w_tail*1e-6)*n_tail l=l_tail*1e-6 nf=n_tail $BOPAC_MOS_PARAMS
+    P2 (OUT o1 VDD VSS) $BOPAC_PMOS w=(w_s2*1e-6)*n_s2 l=l_s2*1e-6 nf=n_s2 $BOPAC_MOS_PARAMS
+    P0 (net18 net18 VDD VSS) $BOPAC_PMOS w=(w_mir*1e-6)*n_mir l=l_mir*1e-6 nf=n_mir $BOPAC_MOS_PARAMS
+    P1 (o1 net18 VDD VSS) $BOPAC_PMOS w=(w_mir*1e-6)*n_mir l=l_mir*1e-6 nf=n_mir $BOPAC_MOS_PARAMS
+    Rz (net1 OUT) resistor r=rz*1e3
+    Cc (o1 net1) capacitor c=cc*1e-12
+ends miller
+// End of subcircuit definition.

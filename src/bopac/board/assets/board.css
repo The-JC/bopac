@@ -1,0 +1,501 @@
+/* bopac board -- dark "telemetry dashboard" chrome on top of dbc DARKLY.
+   The Plotly figures carry their own matching dark theme
+   (bopac.analysis.apply_theme); this file is the Bootstrap-side shell:
+   the cyan accent override, the compact stat tiles, the dense panel grid,
+   and a thinner, tighter type scale. */
+
+:root {
+    /* DARKLY's stock primary is #375a7f -- repoint every Bootstrap accent
+       hook at the cyan telemetry accent (== analysis.COLORWAY[0]). */
+    --bs-primary: #1c9aad;
+    --bs-primary-rgb: 28, 154, 173;
+    --bs-link-color: #38b7c9;
+    --bs-link-hover-color: #5fcede;
+
+    --tele-paper: #1b1e27;      /* shell ground -- matches Plotly paper_bgcolor */
+    --tele-surface: #20242e;    /* raised panel / plot area */
+    --tele-inset: #141821;      /* recessed (manifest pre, tile wells) */
+    --tele-border: #2b303c;     /* hairline */
+    --tele-border-strong: #3a4150;
+    --tele-ink: #c5cad6;        /* primary ink */
+    --tele-ink-dim: #8a91a3;    /* labels / muted */
+    --tele-accent: #1c9aad;
+    --tele-accent-dim: rgba(28, 154, 173, 0.14);
+}
+
+body {
+    background-color: var(--tele-paper);
+    color: var(--tele-ink);
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    letter-spacing: 0.005em;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+}
+
+a {
+    color: var(--bs-link-color);
+}
+
+.board-container {
+    max-width: 1360px;
+    padding-bottom: 4rem;
+}
+
+/* --- stat strip -- compact telemetry tiles ------------------------------ */
+.stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 6.5rem;
+    padding: 0.4rem 0.7rem;
+    background: var(--tele-inset);
+    border: 1px solid var(--tele-border);
+    border-radius: 3px;
+    line-height: 1.1;
+}
+
+.stat-label {
+    font-size: 0.62rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--tele-accent);
+    opacity: 0.85;
+}
+
+.stat-value {
+    font-size: 1.35rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    color: var(--tele-ink);
+}
+
+/* --- top nav bar -- dark telemetry chrome --------------------------- */
+.board-navbar {
+    background: var(--tele-surface);
+    border: 1px solid var(--tele-border);
+    border-bottom: 2px solid var(--tele-accent);
+    border-radius: 3px;
+    padding: 0.35rem 0;
+}
+.board-navbar .navbar-brand {
+    display: flex;
+    align-items: center;
+    padding: 0;
+}
+/* the logo is a self-contained dark badge (docs/images/boac_logo.svg, copied to assets/) */
+.board-navbar .brand-logo {
+    height: 38px;
+    width: auto;
+    display: block;
+}
+.board-navbar .nav-link {
+    color: var(--tele-ink-dim);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+}
+.board-navbar .nav-link:hover {
+    color: var(--tele-ink);
+}
+.board-navbar .nav-link.active {
+    color: var(--tele-accent);
+    background: var(--tele-accent-dim);
+}
+
+/* --- run cards -------------------------------------------------------- */
+.run-card {
+    background: var(--tele-surface);
+    border: 1px solid var(--tele-border);
+    border-left: 3px solid var(--tele-accent);
+}
+
+.card {
+    background-color: var(--tele-surface);
+    border-color: var(--tele-border);
+}
+
+/* --- run detail sticky header -------------------------------------- */
+.run-sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    background: var(--tele-paper);
+    border-bottom: 1px solid var(--tele-border-strong);
+    padding: 0.75rem 0.25rem;
+    margin: 0 -0.25rem 0.5rem;
+}
+
+/* --- dense multi-panel grid --------------------------------------- */
+.tab-grid .board-graph {
+    background: var(--tele-surface);
+    border: 1px solid var(--tele-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+/* Plotly's SVG fills the (already height-pinned) dcc.Graph node right away --
+   no "render narrow, then animate wider" as the flex columns settle. */
+.board-graph,
+.board-graph .js-plotly-plot,
+.board-graph .plot-container,
+.board-graph .svg-container {
+    width: 100% !important;
+    transition: none !important;
+}
+
+/* --- labelled metric pickers (Trade-offs / Pareto / acqf) ------------- */
+.picker-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+}
+.picker-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 190px;
+}
+.picker-label {
+    font-size: 0.62rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--tele-accent);
+    opacity: 0.85;
+    margin: 0;
+}
+
+/* --- pole/zero checkbox picker (Diagnostics tab) -- each checkbox's swatch
+   matches the color its trace is drawn in on pz-plot-fig/pz-trials-fig, so
+   the two never need a separate legend. --- */
+.pz-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.9rem;
+}
+.pz-checklist label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 400;
+    color: var(--tele-ink);
+}
+.pz-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex: none;
+}
+.pz-checklist-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+.pz-select-btns {
+    display: flex;
+    gap: 0.3rem;
+}
+.pz-select-btn {
+    background: transparent;
+    border: 1px solid var(--tele-border);
+    color: var(--tele-accent);
+    border-radius: 3px;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.05rem 0.4rem;
+    cursor: pointer;
+    line-height: 1.4;
+}
+.pz-select-btn:hover {
+    background: var(--tele-accent-dim);
+}
+.pz-fixed-caption {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--tele-accent);
+    opacity: 0.85;
+    margin: 0 0 0.2rem;
+}
+
+/* --- dcc.Dropdown (react-select) -- it renders in its own DOM and ignores
+   DARKLY, so the dark palette has to be spelled out or it's white-on-white --- */
+.dash-dropdown .Select-control,
+.dash-dropdown .Select-menu-outer,
+.dash-dropdown .Select--single > .Select-control .Select-value,
+.dash-dropdown .Select-menu {
+    background-color: var(--tele-surface);
+    color: var(--tele-ink);
+    border-color: var(--tele-border);
+}
+.dash-dropdown .Select-value-label,
+.dash-dropdown .Select-input > input,
+.dash-dropdown .Select-placeholder {
+    color: var(--tele-ink) !important;
+}
+.dash-dropdown .Select-menu-outer {
+    border: 1px solid var(--tele-border-strong);
+}
+.dash-dropdown .Select-option {
+    background-color: var(--tele-surface);
+    color: var(--tele-ink);
+}
+.dash-dropdown .Select-option.is-focused {
+    background-color: var(--tele-accent-dim);
+    color: var(--tele-ink);
+}
+.dash-dropdown .Select-option.is-selected {
+    background-color: var(--tele-accent);
+    color: #0f1115;
+}
+.dash-dropdown .Select-arrow { border-color: var(--tele-ink-dim) transparent transparent; }
+.dash-dropdown.is-open .Select-arrow { border-color: transparent transparent var(--tele-ink-dim); }
+
+/* DataTable: the native filter row + pagination also render unstyled */
+.dash-table-container input,
+.dash-table-container .dash-filter input,
+.dash-table-container .previous-next-container button {
+    background-color: var(--tele-inset);
+    color: var(--tele-ink);
+    border: 1px solid var(--tele-border);
+}
+.dash-table-container .dash-filter--case-insensitive input::placeholder { color: var(--tele-ink-dim); }
+
+/* --- acqf player: a slider bar pinned to the bottom of the viewport --- */
+.acqf-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1015;
+    gap: 0.5rem;
+    padding: 0.6rem 1.1rem 0.4rem;
+    margin: 0.5rem -0.25rem 0;
+    background: var(--tele-paper);
+    border-top: 1px solid var(--tele-border-strong);
+}
+.acqf-bar .rc-slider-rail { background: var(--tele-border); }
+.acqf-bar .rc-slider-track { background: var(--tele-accent); }
+.acqf-bar .rc-slider-handle { border-color: var(--tele-accent); background: var(--tele-accent); }
+.acqf-bar .rc-slider-mark-text { color: var(--tele-ink-dim); font-size: 0.7rem; }
+.acqf-bar .rc-slider-dot { border-color: var(--tele-border); background: var(--tele-surface); }
+
+/* --- manifest / code dump ---------------------------------------- */
+.manifest-pre {
+    max-height: 340px;
+    overflow: auto;
+    background: var(--tele-inset);
+    color: var(--tele-ink);
+    border: 1px solid var(--tele-border);
+    padding: 0.75rem;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* page-level "loading data" chip (app.py's page_container dcc.Loading):
+   pinned under the navbar so it's visible however tall the page is */
+.page-loading {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: #1b1e27;
+  border: 1px solid #2b303c;
+  color: #c5cad6;
+  font-size: 0.9rem;
+}
+
+/* copy-to-clipboard chips (components.copy_chip) */
+.copy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  margin: 0 8px 6px 0;
+  border: 1px solid #2b303c;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: #c5cad6;
+  white-space: nowrap;
+}
+.copy-chip:hover { border-color: #1c9aad; }
+.copy-chip-icon { cursor: pointer; color: #1c9aad; }
+.copy-chip-inline .copy-chip { margin: 0; }
+.design-preview {
+  max-height: 45vh;
+  overflow: auto;
+  padding: 8px 10px;
+  background: #1b1e27;
+  border: 1px solid #2b303c;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: #c5cad6;
+  white-space: pre-wrap;        /* wrap long --fix lines on screen; the copied */
+  overflow-wrap: anywhere;      /* text (innerText) has no inserted newlines   */
+}
+
+/* ---- buttons ------------------------------------------------------------------
+   DARKLY's outline buttons are dark grey / dark blue on the dark board (1.6-2.2:1) and its
+   success green is white-on-light-green (2.4:1). Set explicit, readable colours (>= 4.5:1
+   enabled); a disabled button stays dimmed (that is the cue) but its label stays legible.
+   Bootstrap 5 reads these --bs-btn-* variables. */
+.btn-outline-secondary {
+  --bs-btn-color: #d4d9e4;
+  --bs-btn-border-color: #7b8499;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #3a4152;
+  --bs-btn-hover-border-color: #a4adc2;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #46506a;
+  --bs-btn-active-border-color: #a4adc2;
+  --bs-btn-disabled-color: #aab2c5;
+  --bs-btn-disabled-border-color: #59607a;
+}
+.btn-outline-primary {
+  --bs-btn-color: #6fd6e8;
+  --bs-btn-border-color: #1c9aad;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #17808f;
+  --bs-btn-hover-border-color: #1c9aad;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #136774;
+  --bs-btn-active-border-color: #1c9aad;
+  --bs-btn-disabled-color: #7fbcc6;
+  --bs-btn-disabled-border-color: #2c6772;
+}
+.btn-outline-info {
+  --bs-btn-color: #7fc8f8;
+  --bs-btn-border-color: #3498db;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #2778ad;
+  --bs-btn-hover-border-color: #3498db;
+  --bs-btn-disabled-color: #86aecb;
+  --bs-btn-disabled-border-color: #35658a;
+}
+.btn-outline-danger {
+  --bs-btn-color: #ff9d92;
+  --bs-btn-border-color: #e74c3c;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #b83a2d;
+  --bs-btn-disabled-color: #c99a94;
+  --bs-btn-disabled-border-color: #7d3f38;
+}
+.btn-success {
+  --bs-btn-bg: #0b7f62;
+  --bs-btn-border-color: #0b7f62;
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-bg: #09694f;
+  --bs-btn-hover-border-color: #09694f;
+  --bs-btn-disabled-bg: #0b6b54;
+  --bs-btn-disabled-border-color: #0b6b54;
+  --bs-btn-disabled-color: #cfe9e2;
+}
+.btn-primary {
+  --bs-btn-disabled-bg: #2f4c69;
+  --bs-btn-disabled-border-color: #2f4c69;
+  --bs-btn-disabled-color: #cfd9e6;
+}
+.btn:disabled, .btn.disabled { opacity: 0.6; cursor: not-allowed; }
+/* a disabled <button> receives no mouse events, so its tooltip hangs off this wrapper */
+.tip-wrap { display: inline-block; cursor: default; }
+.tip-wrap > .btn:disabled { pointer-events: none; }
+.tooltip .tooltip-inner { max-width: 340px; text-align: left; font-size: 0.8rem; }
+
+/* ---- accordion (the New tab's run-settings groups) --------------------------------------
+   Bootstrap's default headers are light grey with dark text -- a bright band on the dark board. */
+.accordion {
+  --bs-accordion-bg: #1b1e27;
+  --bs-accordion-color: #c5cad6;
+  --bs-accordion-border-color: #2b303c;
+  --bs-accordion-btn-bg: #20242e;
+  --bs-accordion-btn-color: #e6e9f0;
+  --bs-accordion-active-bg: #1f3a44;
+  --bs-accordion-active-color: #f2f4f8;
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.15rem rgba(28, 154, 173, 0.35);
+}
+.accordion-button { font-size: 0.95rem; }
+.accordion-button::after,
+.accordion-button:not(.collapsed)::after { filter: invert(1) brightness(1.5); }
+.setting-docs { color: #6cc3d5; white-space: nowrap; }
+.setting-docs:hover { color: #9fdbe8; }
+
+/* react-select paints a focused / open control white; keep it on the dark surface so the
+   chips and the typed text stay readable while a field is being edited */
+.dash-dropdown .Select.is-focused:not(.is-disabled) > .Select-control,
+.dash-dropdown .Select.is-open > .Select-control,
+.dash-dropdown .Select.is-focused > .Select-control:hover {
+    background-color: var(--tele-surface) !important;
+    border-color: var(--tele-accent) !important;
+}
+.dash-dropdown .Select--multi .Select-value {
+    background-color: rgba(28, 154, 173, 0.22);
+    border-color: rgba(28, 154, 173, 0.6);
+    color: var(--tele-ink);
+}
+.dash-dropdown .Select--multi .Select-value-icon { border-right-color: rgba(28, 154, 173, 0.6); }
+.dash-dropdown .Select--multi .Select-value-icon,
+.dash-dropdown .Select--multi .Select-value-icon:hover { color: var(--tele-ink) !important; background: transparent; }
+
+/* fields the validation names (New tab) */
+.issue-error { outline: 2px solid #e5484d; outline-offset: 1px; border-radius: 4px; }
+.issue-warning { outline: 2px solid #f0a020; outline-offset: 1px; border-radius: 4px; }
+
+/* Launch page: the log viewer */
+.launch-log {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--tele-ink);
+    margin: 0;
+}
+.modal-content { background-color: var(--tele-paper); color: var(--tele-ink); }
+.modal-body { max-height: 70vh; }
+.launch-log.nowrap { white-space: pre; word-break: normal; }
+/* the short tail under each launch: wrapped too, and scrollable instead of growing the page */
+.launch-log-inline { max-height: 18rem; overflow-y: auto; background: var(--tele-inset, #14161c);
+                     padding: 0.4rem 0.6rem; border-radius: 4px; }
+
+/* New tab: the form differs from the saved config */
+.unsaved-flag {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1050;
+  max-width: 360px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #5a3b00;
+  border: 1px solid #f0a020;
+  color: #ffd9a0;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* a run setting the last preset changed (New tab) */
+.preset-changed { outline: 2px solid #1c9aad; outline-offset: 1px; border-radius: 4px;
+  background: rgba(28, 154, 173, 0.12); }

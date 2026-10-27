@@ -1,0 +1,84 @@
+// Miller-compensated two-stage OTA -- closed-loop stability testbench.
+//
+// A TEMPLATE: everything technology-specific is a placeholder that
+// bopac.spectre.render_netlist expands per trial -- the model library
+// (`$SPECTRE_MODEL_PATH/$BOPAC_MODEL_LIB`, section `$BOPAC_MODEL_SECTION`), the
+// device models (`$BOPAC_NMOS`, `$BOPAC_PMOS`) and any extra per-instance
+// parameters your model wants (`$BOPAC_MOS_PARAMS`, e.g. S/D diffusion geometry:
+// without it the junction capacitance on the high-impedance `o1` node is
+// missing and GBW / phase margin are mis-predicted). The values come from
+// `tech/<technology>/tech.yaml` (see docs/problems.md). The supply, bias and
+// size defaults below are examples, not tied to a process.
+// bopac.spectre.render_netlist overwrites every design variable per trial.
+//
+// Stage 1 is a 5T OTA (NMOS pair N1/N2, PMOS mirror P0/P1, NMOS tail N0);
+// stage 2 is a PMOS common-source (P2) with an NMOS current-source load
+// (N4). N0 and N4 both mirror the external `ibias` current from the
+// diode-connected reference N3. RC Miller compensation (Cc + nulling
+// resistor Rz) runs from OUT back to the stage-1 output `o1`.
+//
+// INn is the inverting input (INn -> o1 non-inverting, o1 -> OUT inverting).
+// The testbench closes OUT -> INn in unity-gain feedback through an iprobe
+// and runs `stb`: beta = 1 so the loop gain is the open-loop gain, and one
+// analysis yields DC gain, unity-gain frequency and phase margin.
+//
+// BO units: w_* in um, l_* in um, cc in pF, rz in kOhm, ibias in uA; the
+// instances / parameters do the rescale (`w=w_in*1e-6`, `c=cc*1e-12`,
+// `r=rz*1e3`, `dc=ibias*1e-6`). `w_*` are per-finger widths, `n_*` finger
+// counts (bopac.sizing.split_fingers). The 1 pF load matches the schematic.
+//
+// `sr_*` / `tran_stop`: a closed-loop large-signal step (V2, below) for the
+// `tran` analysis `_ota_common.sr_metrics` reads back into `fMax` (10-90%
+// slew rate -> full-power bandwidth), and `_ota_common.settling_time_metrics`
+// into `settleRise`/`settleFall`. Sized per trial from `cc`/`ibias` by
+// `_ota_common.tran_pulse_timing` (`StbOtaProblem._netlist_params`) -- the
+// defaults here are only what a bare `spectre` run of this file uses.
+//
+// `noise1 (OUT 0) noise ...`: closed-loop output-referred noise, at this
+// deck's own unity-feedback `OUT` node -- not a proxy the way the aux deck's
+// open-loop `noise1` is (see miller_pz_tb.scs), since this is the actual
+// closed-loop configuration a datasheet noise spec is quoted against.
+// `_ota_common.noise_metrics` reads it with the `noise1_freq`/`noise1_out`
+// keys (no `aux_` prefix -- this is the main deck, not the merged aux PSF).
+simulator lang=spectre
+global 0
+include "$SPECTRE_MODEL_PATH/$BOPAC_MODEL_LIB" section=$BOPAC_MODEL_SECTION
+parameters vcm=0.45 n_in=8 n_mir=6 n_tail=4 n_s2=6 n_l2=3 l_in=0.115 l_mir=0.022 l_tail=0.558 l_s2=0.040 w_in=1 w_mir=1 w_tail=1 w_s2=1 w_l2=1 cc=0.07 rz=20 ibias=35 stb_stop=100e9 sr_vstep=0.15 sr_td=10n sr_width=200n tran_stop=500n sr_maxstep=1n
+
+include "$BOPAC_NETLIST_DIR/miller_ota.scs"
+
+V3 (Vcm 0) vsource dc=vcm type=dc
+V1 (VDD 0) vsource dc=800.0m type=dc
+V0 (VSS 0) vsource dc=0 type=dc
+IPRB0 (net5 OUT) iprobe
+// Both the DC/AC bias point (dc=vcm mag=1, `stb`/`ac`'s only excitation)
+// AND the large-signal step for `tran`/fMax -- a separate sine source in
+// series to Vcm (this deck's original V4) forms a rigid loop of ideal
+// voltage sources with V3/V0 once anything else drives net2 too, which
+// Spectre's topology check rejects outright (not just a bad operating
+// point): "branches form a loop of rigid branches (shorts)". Consolidating
+// onto one source referenced straight to VSS sidesteps the loop entirely.
+V2 (net2 VSS) vsource dc=vcm mag=1 type=pulse val0=vcm val1=vcm+sr_vstep \
+    delay=sr_td rise=1p fall=1p width=sr_width
+C0 (OUT VSS) capacitor c=1p
+I3 (VSS net4) isource dc=ibias*1e-6 type=dc
+I0 (OUT net2 net5 VDD VSS net4) miller
+simulatorOptions options psfversion="1.4.0" reltol=1e-3 vabstol=1e-6 \
+    iabstol=1e-12 temp=27 tnom=27 scalem=1.0 scale=1.0 gmin=1e-12 rforce=1 \
+    maxnotes=5 \
+    maxwarns=5 digits=5 cols=80 pivrel=1e-3 \
+    checklimitdest=psf vdsatmod=gds
+stb stb start=1 stop=stb_stop probe=IPRB0 annotate=status
+tran tran stop=tran_stop errpreset=conservative maxstep=sr_maxstep annotate=status
+ac ac start=1 stop=stb_stop annotate=status
+noise1 (OUT 0) noise start=1 stop=10k dec=5 annotate=status
+dcOp dc write="spectre.dc" maxiters=150 maxsteps=10000 annotate=status
+dcOpInfo info what=oppoint where=rawfile
+modelParameter info what=models where=rawfile
+element info what=inst where=rawfile
+outputParameter info what=output where=rawfile
+designParamVals info what=parameters where=rawfile
+primitives info what=primitives where=rawfile
+subckts info what=subckts where=rawfile
+save I0:4
+saveOptions options save=allpub currents=selected

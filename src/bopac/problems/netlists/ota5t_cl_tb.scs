@@ -1,0 +1,50 @@
+// Closed-loop 5T-OTA testbench: OUT is fed straight back to INn (unity-gain
+// buffer) through an iprobe, so the `stb` analysis breaks the loop there and
+// reports the true loop gain -> open-loop gain (beta = 1), unity-gain
+// frequency and phase margin. The unity-gain feedback also pins the output
+// DC operating point (OUT ~ Vcm), which the old open-loop deck did not.
+//
+// The `parameters` values below are placeholders -- bopac.spectre.render_netlist
+// overwrites every design variable (w_*, l_*, n_*, ibias, vcm) per trial.
+simulator lang=spectre
+global 0
+include "$SPECTRE_MODEL_PATH/$BOPAC_MODEL_LIB" section=$BOPAC_MODEL_SECTION
+parameters vcm=0.4 n_dp=25 n_tail=25 n_mirror=1 l_dp=0.097 l_mirror=0.188 \
+    l_tail=1.417 w_dp=1 w_mirror=6.12 w_tail=1 ibias=13.55 \
+    stb_stop=100e9
+
+subckt ota5t INn INp OUT VDD VSS ibias
+    P0 (net4 net4 VDD VSS) $BOPAC_PMOS w=(w_mirror*1e-6)*n_mirror l=l_mirror*1e-6 nf=n_mirror $BOPAC_MOS_PARAMS
+    P1 (OUT net4 VDD VSS) $BOPAC_PMOS w=(w_mirror*1e-6)*n_mirror l=l_mirror*1e-6 nf=n_mirror $BOPAC_MOS_PARAMS
+    N3 (ibias ibias VSS VSS) $BOPAC_NMOS w=(w_tail*1e-6)*n_tail l=l_tail*1e-6 nf=n_tail $BOPAC_MOS_PARAMS
+    N2 (OUT INn net1 VSS) $BOPAC_NMOS w=(w_dp*1e-6)*n_dp l=l_dp*1e-6 nf=n_dp $BOPAC_MOS_PARAMS
+    N1 (net4 INp net1 VSS) $BOPAC_NMOS w=(w_dp*1e-6)*n_dp l=l_dp*1e-6 nf=n_dp $BOPAC_MOS_PARAMS
+    N0 (net1 ibias VSS VSS) $BOPAC_NMOS w=(w_tail*1e-6)*n_tail l=l_tail*1e-6 nf=n_tail $BOPAC_MOS_PARAMS
+ends ota5t
+// End of subcircuit definition.
+
+I0 (net3 net2 OUT VDD VSS net4) ota5t
+V3 (Vcm 0) vsource dc=vcm type=dc
+V1 (VDD 0) vsource dc=800.0m type=dc
+V0 (VSS 0) vsource dc=0 type=dc
+IPRB0 (OUT net3) iprobe
+V4 (net2 Vcm) vsource mag=1 type=sine
+C0 (OUT VSS) capacitor c=1p
+I3 (VSS net4) isource dc=ibias*1e-6 type=dc
+simulatorOptions options psfversion="1.4.0" reltol=1e-3 vabstol=1e-6 \
+    iabstol=1e-12 temp=27 tnom=27 scalem=1.0 scale=1.0 gmin=1e-12 rforce=1 \
+    maxnotes=5 \
+    maxwarns=5 digits=5 cols=80 pivrel=1e-3 \
+    checklimitdest=psf vdsatmod=gds
+stb stb start=1 stop=stb_stop probe=IPRB0 annotate=status
+ac ac start=1 stop=stb_stop annotate=status
+dcOp dc write="spectre.dc" maxiters=150 maxsteps=10000 annotate=status
+dcOpInfo info what=oppoint where=rawfile
+modelParameter info what=models where=rawfile
+element info what=inst where=rawfile
+outputParameter info what=output where=rawfile
+designParamVals info what=parameters where=rawfile
+primitives info what=primitives where=rawfile
+subckts info what=subckts where=rawfile
+save I0:4
+saveOptions options save=allpub currents=selected

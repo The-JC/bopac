@@ -1,0 +1,2 @@
+extends: _base_mi_local
+problem: hartmann6_d30_pinned

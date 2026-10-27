@@ -1,0 +1,54 @@
+// One-transistor gm/ID characterization testbench.
+//
+// bopac.gmid.sweep renders this once per outer-grid point
+// (L x vsb x corner x temp) and Spectre sweeps VGS x VDS natively inside
+// each run. Substitution points:
+//
+//   $SPECTRE_MODEL_PATH  - PDK model root (spectre.render_netlist env)
+//   $CORNER              - model-lib section (bopac.gmid.sweep, per corner)
+//   $DEVICE              - NMOS / PMOS model name (bopac.gmid.sweep, per config)
+//   $BOPAC_MODEL_LIB     - model library file in $SPECTRE_MODEL_PATH (tech.yaml)
+//   parameters ...       - wch lch nf sgn vsb temp + the sweep bounds
+//                          (spectre.render_netlist, in-place rewrite)
+//
+// sgn = +1 for an n-device, -1 for a p-device: the source dc values scale
+// by it so the swept `vgs`/`vds` params stay positive for both types.
+// `tempc` (not `temp`): `temp` is a reserved Spectre global and can't be a
+// user parameter -- it's fed to `simulatorOptions` from `tempc` below.
+//
+// !! The nested-sweep syntax and the per-step operating-point save are the
+// !! parts that cannot be checked without Spectre -- see sweep.py's
+// !! _PSF_* constants.
+
+simulator lang=spectre
+global 0
+include "$SPECTRE_MODEL_PATH/$BOPAC_MODEL_LIB" section=$CORNER
+
+// One line, no continuations -- some Spectre builds reject a `\`-continued
+// `parameters` statement during read-in (SFE-877).
+parameters vgs=0 vds=0 wch=1e-6 lch=1e-7 nf=1 sgn=1 vsb=0 tempc=27 vgs_start=0 vgs_stop=0.8 vgs_step=0.01 vds_start=0 vds_stop=0.8 vds_step=0.025
+
+// DUT. Bulk tied `vsb` below the source (0 V for the default body bias).
+M0 (d g s b) $DEVICE w=wch l=lch nf=nf
+
+Vd (d 0) vsource dc=sgn*vds
+Vg (g 0) vsource dc=sgn*vgs
+Vs (s 0) vsource dc=0
+Vb (b 0) vsource dc=-sgn*vsb
+
+simulatorOptions options temp=tempc tnom=27 gmin=1e-13
+
+// Outer: step VDS. Inner: DC-sweep VGS. The analyses MUST be named
+// `sw<N>` / `dc<N>` -- virtuoso_bridge's parse_sweep_psf_directory only
+// recognises the per-step files (`sw1-000_dc1.dc`, ...) via an `sw\d+-\d+_`
+// pattern, so `swpvds` / `swpvgs` produce output it silently ignores.
+sw1 sweep param=vds start=vds_start stop=vds_stop step=vds_step {
+    dc1 dc param=vgs start=vgs_start stop=vgs_stop step=vgs_step
+}
+
+dcOpInfo info what=oppoint where=rawfile
+// Some models spell the saturation voltage `vdssat`, others `vdsat`. If your
+// model names an op-point param differently, add the alias to sweep.py's
+// _OP_PARAM -- a failed run prints the trace names it did find.
+save M0:ids M0:gm M0:gds M0:gmbs M0:vth M0:vdssat M0:cgg M0:cgd
+saveOptions options save=allpub

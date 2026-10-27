@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+.venv.old/
+venv/
+
+# uv
+.uv-cache/
+
+# Testing / linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter / marimo
+.ipynb_checkpoints/
+__marimo__/
+
+# Experiment outputs
+results/
+results_synthetic/
+runs/
+cache/
+
+# UI configs
+specs/
+*_spec.yaml
+
+# Technology / vendor data (CDF limits, gm/ID LUTs, ...): lives in tech/<node>/, never committed.
+# `lut` is a local symlink to tech/<node>/lut so existing config paths keep working.
+tech/
+lut
+lut/
+*.h5
+configs/gmid/*.yaml
+!configs/gmid/*.example.yaml
+
+# Stray Spectre run artifacts (a netlist analysis writing to a relative path)
+*.raw/
+*.ahdlSimDB
+spectre.dc
+spectre.ic
+ota5t_tb.log
+
+# Rust (rust/bopac_psf/) -- cargo/maturin build output, never committed
+rust/**/target/
+rust/**/*.whl
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Secrets
+.env
+.env.hosts
+
+# Scratch experiment configs
+configs/_exp_*.yaml
+configs/miller_test.yaml
+configs/tb_ota.yaml
+configs/tb_ota_gmid.yaml
+configs/tb_vco_test*.yaml
+configs/tsa_test.yaml
+
+# Local build / profiling / plot outputs
+/site/
+/gmon.out
+/gmid_l_map.pdf
+/single_device_wl.pdf
+.venv

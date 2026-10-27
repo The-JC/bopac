@@ -1,0 +1,36 @@
+[package]
+name = "bopac_psf"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of virtuoso_bridge.spectre.parsers' PSF ASCII parser -- bounded-memory, opt-in fast path for bopac.spectre"
+license = "MIT AND LGPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "bopac_psf"
+# cdylib: the Python extension module maturin builds.
+# rlib: lets `cargo test` (no features) link and run the pure-Rust unit
+# tests below without ever touching pyo3/libpython.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Enabled by maturin (see pyproject.toml's [tool.maturin] features) for the
+# actual wheel build. Kept off by default so `cargo test` -- which needs to
+# link a normal test-harness binary -- never has to contend with pyo3's
+# `extension-module` feature (which deliberately omits linking libpython,
+# fine for a Python-loaded .so, fatal for a standalone test binary).
+python = ["dep:pyo3"]
+
+[dependencies]
+# Only pulled in for the `python` feature -- the parsing core (src/parser/)
+# has zero pyo3 dependency so it's a plain, fast-to-test Rust library on its
+# own.
+pyo3 = { version = "0.22", features = ["extension-module"], optional = true }
+regex = "1"
+once_cell = "1"
+indexmap = "2"
+
+[profile.release]
+opt-level = 3
+lto = true

@@ -1,0 +1,15 @@
+problem: miller
+trials: 150
+# See configs/ota5t.yaml for the annotated version of every block below.
+bo:
+  acqf: logei
+viz:
+  record_every: 5
+  contour: [w_s2, cc]
+threads: 8
+survey: 120
+spectre_workers: 8
+# spectre_model_path: /path/to/pdk/spectre/models   # default: tech/<technology>/tech.yaml
+spectre_debug: false
+# The stb trace name is still a guess -- keep the first runs' dirs to check:
+# spectre_work_dir: runs/miller

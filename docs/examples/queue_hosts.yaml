@@ -1,0 +1,8 @@
+# A pool of just this machine, for trying out bopac-queue (see queue-synthetic.md).
+# `local` is the host the scheduler runs on; it is reached without ssh.
+hosts:
+  local: {slots: 4}
+max_load: 1000      # the guards would otherwise skip a busy machine
+min_free_gb: 0
+ext_weight: 0       # do not charge slots for other bopac processes on this machine
+scratch: .

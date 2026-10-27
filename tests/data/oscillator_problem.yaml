@@ -1,0 +1,46 @@
+# A hand-written spec problem (Maestro netlist + OCEAN measurements) with every key the
+# draft round trip must keep: derived, fingers, drop, fixed, measurements.
+extends: default
+problem: spec
+trials: 400
+objective: "-1 * fom_10m_dbchz"
+outcome_constraints:
+  - osc_ok >= 1
+  - log_f_osc >= 23.121161109744783      # ln(11 GHz)
+  - log_f_osc <= 23.288215194407947      # ln(13 GHz)
+  - swing_v >= 1
+  - power_w <= 0.05
+  - fom_1k_dbchz <= -160.0
+spec:
+  name: oscillator_problem
+  netlist: specs/osc/netlist.scs
+  parameters:
+    - {name: w_n_um, bounds: [20, 80], scale: log}
+    - {name: l_n_um, bounds: [0.05, 0.5], scale: log}
+    - {name: pmos_ratio, bounds: [1.0, 2.0], scale: log}
+    - {name: l_p_um, bounds: [0.05, 0.5], scale: log}
+    - {name: l_tank_pH, bounds: [50, 1000], scale: log}
+    - {name: l_gate_pH, bounds: [50, 400], scale: log}
+    - {name: c_gg_fF, bounds: [100, 5000], scale: log}
+    - {name: c_dd_fF, bounds: [100, 500], scale: log}
+    - {name: c_fb_fF, bounds: [100, 5000], scale: log}
+  derived: {w_p_um: "w_n_um * pmos_ratio"}
+  fingers:
+    w_n_um: [wf_n_um, nf_n]
+    w_p_um: [wf_p_um, nf_p]
+  drop: [pmos_ratio]
+  fixed: {vc: 0.5, opt: 3, flag: 1}
+  measurements:
+    - {name: f_osc_hz, expr: "harmonic(xval(getData(\"g1\" ?result \"pss_fd\")) '1)", floor: 1.0}
+    - {name: log_f_osc, expr: "log(f_osc_hz)", floor: 0.0}
+    - {name: osc_ok, expr: "if(f_osc_hz > 0 then 1 else 0)", floor: 0}
+    - {name: power_w, expr: "average((-1 * itime('pss \"V2:p\")))", floor: 1.0}
+    - {name: swing_v, expr: "mag(harmonic((vh('pss \"g1\") - vh('pss \"g2\")) 1))", floor: 0.0}
+    - {name: PN, expr: "pn('pnoise)"}
+    - {name: fm, expr: "xval(PN)"}
+    - {name: FoM, expr: "(PN + (10 * log10((((power_w / 0.001) * fm * fm) / f_osc_hz / f_osc_hz))))"}
+    - {name: fom_10m_dbchz, expr: "value(FoM 1e+07 ?scale '(roundDown))", floor: 0.0}
+    - {name: fom_1k_dbchz, expr: "value(FoM 1000.0 ?scale '(roundDown))", floor: 0.0}
+    - {name: pn_1k_dbchz, expr: "value(pn('pnoise) 1000)", floor: -20.0}
+    - {name: pn_1m_dbchz, expr: "value(pn('pnoise) 1000000.0)", floor: -20.0}
+    - {name: pn_10m_dbchz, expr: "value(pn('pnoise) 1e+07)", floor: -20.0}

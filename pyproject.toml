@@ -1,0 +1,163 @@
+[project]
+name = "bopac"
+version = "0.1.0"
+description = "Bayesian optimization for analog integrated circuit sizing"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+authors = [
+    { name = "Julian Hellner" },
+]
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["bayesian-optimization", "analog-circuits", "circuit-sizing", "eda"]
+
+dependencies = [
+    "torch>=2.4",
+    "botorch>=0.14",
+    "gpytorch>=1.13",
+    "ax-platform>=1.0",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.2",
+    "pyarrow>=16.0",        # parquet results storage (trials / diagnostics / acqf snapshots)
+    "plotly>=5.20",         # every analysis figure (bopac.analysis); the only plotting backend
+    "pyyaml>=6.0",          # experiment configs
+    "virtuoso-bridge",      # Cadence Virtuoso SKILL bridge (import name: virtuoso_bridge)
+    "h5py>=3.11",           # gm/ID LUT storage (bopac.gmid); loaded in the Stage-2 loop
+    "dash>=2.18,<3",        # bopac-board: the campaign board web app (Pages API, dcc.Interval)
+    "dash-bootstrap-components>=1.6,<2",  # cards / tabs / modals / responsive grid for the board
+    "rich>=13.0",          # bopac-run / bopac-gmid live progress table (imported defensively)
+    "psutil>=6.0",          # bopac-run progress: live RSS/CPU of the process + Spectre children
+]
+
+[project.optional-dependencies]
+saas = [
+    "jax",                  # NUTS sampling backend for Ax's SAASBO (bo: {model: saas})
+    "numpyro",              # only needed when a campaign actually opts into model: saas
+]
+docs = [
+    "mkdocs>=1.6,<2",        # MkDocs 2.0 drops themes/plugins; stay on 1.x
+    "mkdocs-material>=9.5",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "pyright>=1.1.390",
+    "marimo>=0.24",        # notebooks/analyze.py -- post-run analysis UI
+    "maturin>=1.5,<2.0",   # builds rust/bopac_psf/ -- see fast-psf below
+]
+# Rust-backed PSF ASCII parser (rust/bopac_psf/), opt-in via
+# SpectreProblem(spectre_fast_psf_parser=True) -- see docs/configs.md.
+# `uv sync --extra fast-psf` builds it from source via maturin (needs a
+# Rust toolchain + maturin, e.g. from the `dev` extra, on the syncing
+# host); rust/bopac_psf/README.md documents building a prebuilt wheel
+# instead for hosts that shouldn't need cargo/rustc at all.
+fast-psf = [
+    "bopac_psf",
+]
+
+[project.urls]
+Repository = "https://github.com/The-JC/bopac"
+
+[project.scripts]
+bopac-run = "bopac.cli:main"
+bopac-board = "bopac.board.cli:main"
+bopac-gmid = "bopac.gmid.cli:main"
+bopac-maestro = "bopac.maestro_push:main"
+bopac-new = "bopac.new:main"
+bopac-queue = "bopac.campaign_queue:main"
+bopac-build-ext = "bopac._cppext:main"
+bopac-export-tex = "bopac.export_tex:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bopac"]
+
+[tool.uv.sources]
+virtuoso-bridge = { git = "https://github.com/Arcadia-1/virtuoso-bridge-lite.git", rev = "ae8e26791c137e638e0f451f12a483d7f275ba0e" }
+torch = [ { index = "pytorch-cpu" } ]
+# Local path, not a git/PyPI dependency -- rust/bopac_psf/ is scoped exactly
+# to what bopac needs and lives in this repo (see its own README.md).
+bopac_psf = { path = "rust/bopac_psf", editable = true }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# A broad, mostly-mechanical rule set. Families deliberately left out:
+# ANN/D (annotations & docstrings -- not enforced project-wide), T20 (this is
+# a CLI; it prints), FBT/PLR09xx/C901 (arg-count / complexity), S (bandit;
+# too noisy for a research tool), COM (formatter's job), TC001-3 (some of the
+# "type-only" imports are needed at runtime).
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "RUF", "PIE", "PERF",
+    "FURB", "PLC", "PLE", "PLW", "PT", "TC", "PTH", "PD", "NPY", "FLY", "ISC",
+    "RSE", "RET", "G", "LOG", "DTZ", "TRY", "EM", "ARG", "BLE",
+]
+ignore = [
+    "TRY003", "EM101", "EM102",  # exception message strings inline -- fine here
+    "G004",                       # f-strings in logging calls
+    "PERF203",                    # try/except in a loop
+    "RET504",                     # assign-then-return reads clearer sometimes
+    "PLC0415",                    # deliberate lazy imports (numpy, ax internals, plotly.subplots)
+    "PT018",                      # composite asserts are readable in these tests
+    "PLW2901",                    # loop-var reassignment
+    "TRY300",                     # else-after-return in try
+    "ARG001", "ARG002", "ARG003", "ARG005",  # interface / callback params
+    "SIM105",                     # contextlib.suppress over try/except/pass
+    "ISC001",                     # conflicts with the formatter
+    "TC001", "TC002", "TC003",    # keep imports out of TYPE_CHECKING blocks
+    "N806",                       # ALLCAPS locals for physical quantities
+    "B027",                       # intentionally-empty base hooks (setup/teardown)
+    "PD101",                      # nunique() is the clearest "is this constant?"
+]
+
+[tool.ruff.lint.per-file-ignores]
+# marimo regenerates each cell with a trailing `return` on save; cells receive
+# their dependencies as parameters, so the `A` alias for `bopac.analysis` shows
+# up as a non-lowercase import and argument name
+"notebooks/*" = ["PLR1711", "N803", "N812", "B018"]  # a bare widget name is a marimo cell's output
+# tests: private-attribute pokes and fake-problem class attrs are normal
+"tests/*" = ["SLF001", "RUF012"]
+# a Problem subclass declares its parameter space / constraints as plain
+# class attributes (the problem-definition DSL); they are never mutated
+"src/bopac/problems/*" = ["RUF012"]
+# gm/ID design variables keep their textbook capitalisation (L, VDS, ...) in
+# coordinate names and query kwargs
+"src/bopac/gmid/*" = ["N803"]
+
+[tool.marimo.runtime]
+# the plots live in src/bopac/analysis.py -- pick up edits to it without a
+# restart. "lazy" marks dependent cells stale (re-run them); "autorun" would
+# re-execute automatically.
+auto_reload = "lazy"
+
+[tool.marimo.display]
+# the bopac figures carry a dark "telemetry" Plotly theme (bopac.analysis) --
+# sit them on a dark notebook shell so the notebook and the Dash board match.
+theme = "dark"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: minutes-long synthetic benchmark (runs by default; deselect with -m 'not slow')",
+    "spectre: end-to-end test needing a real Spectre binary + PDK; auto-skipped when `spectre` isn't on PATH or BOPAC_SKIP_SPECTRE is set (GitHub Actions has neither)",
+]
+filterwarnings = [
+    # third-party deprecations (torch / Ax / BoTorch deprecating their own
+    # internal APIs and import paths) -- not actionable here; muted so a
+    # warning from bopac itself would actually stand out in the summary
+    "ignore::DeprecationWarning:torch",
+    "ignore::DeprecationWarning:ax",
+    "ignore::DeprecationWarning:botorch",
+    "ignore::DeprecationWarning:gpytorch",
+]

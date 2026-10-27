@@ -1,0 +1,53 @@
+BOPAC is released under the MIT License (see LICENSE), with the exceptions
+below, which keep the licenses of the code they come from.
+
+rust/bopac_psf (the optional Rust PSF reader)
+  src/binary.rs is a Rust port of the PSF binary reader of libpsf
+  (https://github.com/henjo/libpsf), Copyright (C) Henrik Johansson, licensed
+  under the GNU Lesser General Public License v3.0 or later, and is therefore
+  LGPL-3.0-or-later (SPDX-License-Identifier in the file; license text in
+  rust/bopac_psf/LICENSES/LGPL-3.0.txt). The rest of the crate is MIT, so the
+  built extension is a combined work under both ("MIT AND LGPL-3.0-or-later" in
+  its Cargo.toml). It is an optional, separately built extension module
+  (`import bopac_psf`) that the Python package loads only when asked to.
+
+tests/data/psfbin
+  The PSF binary files here are the example/test data of libpsf (commit
+  6efc14f), distributed under the GNU LGPL v3 or later, and the
+  *.libpsf.json.gz files are libpsf's own reading of them (see the README
+  next to them).
+
+rust/bopac_psf/src (swept.rs, non_swept.rs and the other ASCII-parsing modules)
+  Port the PSF ASCII parser of virtuoso-bridge-lite
+  (https://github.com/Arcadia-1/virtuoso-bridge-lite,
+  virtuoso_bridge/spectre/parsers.py), under the MIT License:
+
+    Copyright (c) 2025-2026 Zhishuai Zhang, Xintian Li, Nan Sun, Lu Jie
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to permit
+    persons to whom the Software is furnished to do so, subject to the
+    following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+    NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+    USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Dependencies (virtuoso-bridge-lite, Ax, BoTorch, GPyTorch, PyTorch, Dash,
+Plotly, ...) are installed from their own distributions under their own
+licenses; none of their code is included here.
+
+Cadence, Virtuoso, Spectre, Maestro and ADE are trademarks of Cadence Design
+Systems, Inc. BOPAC is an independent project, not affiliated with or
+endorsed by Cadence. The repository contains no process design kit (PDK)
+data and no Cadence software.

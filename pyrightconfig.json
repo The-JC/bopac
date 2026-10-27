@@ -1,0 +1,14 @@
+{
+  // pandas / ax / botorch / gpytorch ship no py.typed and their partial inline
+  // annotations are over-strict at call boundaries. Type only our own code
+  // against the typed deps (numpy, torch); treat the rest as Any.
+  "useLibraryCodeForTypes": false,
+  // Ax re-exports most public names through modules that omit __all__.
+  "reportPrivateImportUsage": "none",
+
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "include": ["src", "tests"],
+  "exclude": ["**/node_modules", "**/__pycache__", ".venv", "results", "notebooks"]
+}

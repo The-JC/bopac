@@ -1,0 +1,57 @@
+problem: ota5t
+trials: 100
+# Generation strategy. `acqf: default` lets Ax choose (Center+Sobol+MBM with
+# qLogNoisyExpectedImprovement -- ~100 s/step here, wasted work for a
+# noise-free simulator). `logei` builds Sobol->MBM with plain
+# qLogExpectedImprovement and a capped acqf optimiser (~5 s/step). `lognei`
+# forces the noisy variant. num_restarts / raw_samples / max_acqf_iter tune
+# the optimize_acqf budget. Omit the block for `default`.
+bo:
+  acqf: logei
+  # sobol_trials: 5
+  # num_restarts: 4
+  # raw_samples: 128
+  # max_acqf_iter: 200
+# Record the GP acquisition-function surface to `<run>/acqf/*.parquet` every
+# `record_every` BO trials (the campaign board animates it post-run; the
+# convergence curve is derived from `trials.jsonl` at read time, no config).
+#   acqf/slices/NNNN        : GP mean/sigma per metric + constrained-EI proxy,
+#                             on a 1-D grid through the incumbent per parameter
+#   acqf/contour/<x>__<y>/N : predicted-objective + P(feasible) over the (x, y)
+#                             grid -- one dir per pair; the board's Acqf tab
+#                             lets you switch between them
+# `contour:` accepts a single [x, y] pair, a flat list of 3+ names (every pair
+# among them), or an explicit list of pairs. Contours run on a background
+# thread so the ask/tell loop never stalls; `contour_every` throttles them and
+# `contour_n_grid` (default 25) sets their coarser grid. Omit the block to
+# disable acqf recording entirely.
+viz:
+  record_every: 5
+  contour: [w_dp, w_tail]
+  # contour: [w_dp, w_tail, ibias]   # -> 3 pairs, pick x/y in the board
+  # contour_every: 10                # record contours less often than slices
+  # contour_n_grid: 21
+  # params: [w_dp, w_tail]           # restrict slices to these params; default: all
+  # n_grid: 60
+# Cap BoTorch's intra-op thread pool. On a many-core box that is heavily
+# shared, a 32-way parallel GP fit + acquisition optimisation thrashes when
+# the box is oversubscribed (BO steps seen taking 3-20 min each). 8 is a
+# good compromise -- usually faster wall-clock under load, kinder to others.
+# Override with --threads N.
+threads: 8
+# Before the BO loop, simulate this many Sobol points in parallel and seed
+# the campaign with them (a rough landscape for BO to start from). 0 = off.
+# Override on the CLI with --survey N / --seed S.
+survey: 30
+# Concurrent Spectre jobs for the survey step (one op-point sim is ~5 s and
+# ~220 MB; the sequential BO loop still runs one at a time).
+spectre_workers: 8
+# PDK model library root, expanded into the netlist's
+# `include "$SPECTRE_MODEL_PATH/..."`. Defaults to the one in
+# tech/<technology>/tech.yaml; set it here to override for a different PDK/machine.
+# spectre_model_path: /path/to/pdk/spectre/models
+# Debugging: print Spectre's log after every trial (it is always printed
+# on a failed trial regardless). Set spectre_work_dir to also keep each
+# run's netlist + raw output + log on disk (one trial_NNNN/ subdir each).
+spectre_debug: false
+# spectre_work_dir: runs/spectre

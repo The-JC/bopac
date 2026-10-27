@@ -1,0 +1,32 @@
+# gm/ID characterization config -- one device type per file.
+#
+#   bopac-gmid --config configs/gmid/nfet.yaml
+#
+# Copy this to `<model>.yaml` (gitignored) and edit. The build writes
+# `lut/<model>.h5`.
+#
+# The PDK model root, the model library file and section, and the NMOS / PMOS model
+# names are read from `tech/<technology>/tech.yaml` (see docs/problems.md); the keys
+# below (`spectre_model_path`, `corners`, `device`) override them for this run.
+
+model: nfet              # LUT name -> lut/nfet.h5
+type: n                  # n | p  -- sets applied-voltage polarity + device
+# device: nfet           # Spectre model name; defaults to `nmos` / `pmos` of tech.yaml
+
+corners: [tt]            # model-library sections; >1 adds a LUT axis
+temps: [27]              # degrees C; >1 adds a LUT axis
+
+w: 1.0e-6                # characterization width, metres (data stored per-W)
+nf: 1                    # fingers
+
+# Inner sweep -- one Spectre run covers this whole VGS x VDS grid.
+vgs: {start: 0.0, stop: 1.0, step: 0.01}     # 101 points
+vds: {start: 0.0, stop: 1.0, step: 0.025}    # 41 points
+
+# Outer grid -- one Spectre run per (L x vsb x corner x temp) combination.
+L:   [0.1e-6, 0.2e-6, 0.5e-6, 1.0e-6]
+vsb: [0.0]
+
+# spectre_model_path: /path/to/pdk/spectre/models   # default: tech.yaml; null disables
+
+timeout: 300             # seconds per Spectre run

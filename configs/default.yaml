@@ -1,0 +1,19 @@
+# Defaults layered under an experiment config that says `extends: default`
+# (see bopac/config.py). Opt-in: configs without `extends` are untouched.
+# An experiment only needs to state what differs.
+survey: 2d              # Sobol seed points = 2 x number of BO parameters
+batch_size: 4           # BO candidates per round, simulated concurrently
+threads: 8              # BoTorch intra-op threads (lower is faster on a shared host)
+bo:
+  acqf: logei
+  kernel: rbf
+viz:
+  record_every: 8         # BO trials, a multiple of batch_size: every 2nd round
+spectre_mode: ax        # Spectre APS/AX engine
+spectre_workers: 8      # concurrent Spectre jobs (survey + each BO batch)
+spectre_psf_format: psfbin
+spectre_fast_psf_parser: true
+# spectre_model_path: /path/to/pdk/spectre/models   # default: tech/<technology>/tech.yaml
+spectre_debug: false
+# Spec problems (problem: spec) only:
+ocean_workers: 2        # persistent OCEAN processes; each holds an ADE licence

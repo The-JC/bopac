@@ -1,0 +1,67 @@
+name: CI
+
+# The whole test suite is offline: every test that would touch Cadence
+# (Virtuoso/Maestro or a direct Spectre run) monkeypatches `bopac.virtuoso`
+# / `bopac.spectre`, and the rest use the synthetic `Booth` problem. So CI
+# needs no Virtuoso session, no `spectre` binary and no PDK -- just the
+# Python deps (`virtuoso-bridge-lite` installs from its public git source).
+#
+# BOPAC_SKIP_SPECTRE below also makes `conftest.py` skip anything marked
+# `@pytest.mark.spectre` (real end-to-end simulations), belt-and-braces in
+# case such a test is ever added.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install tools
+        run: uv tool install maturin
+
+      - name: Sync dependencies
+        run: uv sync --extra dev --extra saas --extra fast-psf --frozen
+
+      - name: Lint (ruff)
+        run: uv run ruff check src tests notebooks
+
+      - name: Type-check (pyright)
+        run: uv run pyright
+
+      - name: Test (pytest)
+        env:
+          BOPAC_SKIP_SPECTRE: "1"   # no Spectre binary / PDK on GitHub runners
+        run: uv run pytest -q -m "not spectre"
+
+      - name: Smoke-test notebooks (marimo export)
+        # `marimo export` executes every cell, so a stale import / NameError /
+        # syntax break fails here -- catches notebook regressions the unit
+        # tests can't see. No `results/` or `lut/` on a fresh checkout; both
+        # notebooks have a "no data" branch, so this must still exit 0.
+        run: |
+          for nb in notebooks/analyze.py notebooks/gmid.py; do
+            echo "::group::$nb"
+            uv run marimo export html "$nb" -o /dev/null
+            echo "::endgroup::"
+          done

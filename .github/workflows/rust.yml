@@ -38,6 +38,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Python for the pyo3 check
+        # pyo3 0.22 refuses interpreters newer than 3.13, and the runner's
+        # default python moves ahead of it.
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
